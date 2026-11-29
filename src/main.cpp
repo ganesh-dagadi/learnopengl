@@ -282,6 +282,7 @@ int main()
     std::cout << "EGL-compatible native window created!\n";
     Renderer renderer;
     renderer.initializeRenderer(state.display, state.egl_window);
+    renderer.initTriangle();
     while (state.running)
     {
         if (wl_display_dispatch_pending(state.display) < 0)

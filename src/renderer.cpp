@@ -95,9 +95,10 @@ void Renderer::initTriangle() {
     const char* fragmentShaderSrc = 
     "#version 300 es \n"
     "precision highp float;\n"
+    "uniform vec4 outColor;\n"
     "out vec4 color; \n"
     "void main() { \n"
-    "    color = vec4(1.0f, 0.0f, 0.0f, 1.0f);\n"
+    "    color = outColor; \n"
     "} \n";
 
     GLint vertexShader;
@@ -127,18 +128,28 @@ void Renderer::initTriangle() {
 
     GLfloat vertices[] = {
         -0.5f, -0.5f, 0.0f,
-        0.5f, -0.5f, 0.0f,
         0.0f, 0.5f, 0.0f,
+        0.5f, -0.5f, 0.0f,
+        0.75f, 0.5f, 0.0f,
+        1.0f, -0.5f, 0.0f
+    };
+
+    GLint indices[] = {
+        0, 1, 2,
+        2, 3, 4
     };
 
     GLuint VBO;
+    GLuint EBO;
     glGenBuffers(1, &VBO);
+    glGenBuffers(1, &EBO);
 
     glGenVertexArrays(1, &VAO);
     glBindVertexArray(VAO);
     glBindBuffer(GL_ARRAY_BUFFER, VBO);
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
-
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0 );
     glEnableVertexAttribArray(0);
     glBindVertexArray(0);
@@ -150,9 +161,13 @@ void Renderer::render(int32_t width, int32_t height) {
     glViewport(0, 0, width, height);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
+    GLint colorUniform = glGetUniformLocation(mTriangleProgram, "outColor");
     glUseProgram(mTriangleProgram);
     glBindVertexArray(VAO);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    glUniform4f(colorUniform, 1.0f, 1.0f, 0.0f, 1.0f);
+    glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
+    glUniform4f(colorUniform, 1.0f, 0.5f, 1.0f, 1.0f);
+    glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (void*)(3 * sizeof(GLuint)));
     glBindVertexArray(0);
     eglSwapBuffers(mEglDisplay, mEglSurface);
 }

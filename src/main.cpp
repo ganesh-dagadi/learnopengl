@@ -9,6 +9,8 @@
 
 #include "xdg-shell-client-protocol.h"
 
+inline constexpr int GLOBAL_WIDTH = 1080;
+inline constexpr int GLOBAL_HEIGHT = 600;
 
 struct WaylandState
 {
@@ -26,8 +28,8 @@ struct WaylandState
 
     bool configured = false;
     bool running = false;
-    int32_t width = 720;
-    int32_t height = 450;
+    int32_t width = GLOBAL_WIDTH;
+    int32_t height = GLOBAL_HEIGHT;
 };
 
 

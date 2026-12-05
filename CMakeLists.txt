@@ -14,6 +14,7 @@ find_package(PkgConfig REQUIRED)
 add_executable(ganeshLearnGL src/main.cpp
                src/xdg-shell-protocol.c
                src/renderer.cpp
+               src/util.cpp
                )
 
 #checks the module and IMPORTED_TARGET creates PkgConfig::WAYLAND. WAYLAND is prefix I chose
@@ -30,4 +31,3 @@ target_link_libraries(ganeshLearnGL
                       PkgConfig::GLES
                       )
 target_include_directories(ganeshLearnGL PRIVATE include)
-

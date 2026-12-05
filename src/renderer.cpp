@@ -1,6 +1,7 @@
 #include "renderer.hpp"
 #include <iostream>
 #include <string>
+#include "util.hpp"
 
 int Renderer::initializeRenderer(
     wl_display* display,
@@ -84,21 +85,28 @@ void checkShaderCompilation(GLuint shader, std::string shaderName) {
 }
 
 void Renderer::initTriangle() {
+    pixelsBuffer = util::generateColorBandsImage();
 
+    // uV is passed over from vertex shader to fragment shader
+    // interpolation is done to map texel positions.
     const char* vertexShaderSrc = 
     "#version 300 es \n"
     "layout (location = 0) in vec3 position; \n"
+    "layout (location = 1) in vec2 texel; \n"
+    "out vec2 uV; \n"
     "void main() { \n"
     "   gl_Position = vec4(position.x, position.y, position.z, 1.0f); \n"
+    "   uV = texel;\n"
     "}\n";
 
     const char* fragmentShaderSrc = 
     "#version 300 es \n"
     "precision highp float;\n"
-    "uniform vec4 outColor;\n"
+    "uniform sampler2D texSlot;\n"
+    "in vec2 uV;\n"
     "out vec4 color; \n"
     "void main() { \n"
-    "    color = outColor; \n"
+    "    color = texture(texSlot, uV); \n"
     "} \n";
 
     GLint vertexShader;
@@ -127,16 +135,15 @@ void Renderer::initTriangle() {
     glDeleteShader(fragmentShader);
 
     GLfloat vertices[] = {
-        -0.5f, -0.5f, 0.0f,
-        0.0f, 0.5f, 0.0f,
-        0.5f, -0.5f, 0.0f,
-        0.75f, 0.5f, 0.0f,
-        1.0f, -0.5f, 0.0f
+        -1.0f, -1.0f, 0.0f, 0.0f, 0.0f,  //x, y, z, u, v 
+        -1.0f, 1.0f, 0.0f, 0.0f, 1.0f,
+        1.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+        1.0f, 1.0f, 0.0f, 1.0f, 1.0f
     };
 
     GLint indices[] = {
         0, 1, 2,
-        2, 3, 4
+        1, 2, 3
     };
 
     GLuint VBO;
@@ -150,10 +157,17 @@ void Renderer::initTriangle() {
     glBufferData(GL_ARRAY_BUFFER, sizeof(vertices), vertices, GL_STATIC_DRAW);
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(GLfloat), (GLvoid*)0 );
+
+    // 0 as first argument maps to layout 0 in vertex shader
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), (GLvoid*)0);
     glEnableVertexAttribArray(0);
+    // define texels coordinates
+    // 1 as first argument maps to layout 1 in vertex shader
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(GLfloat), (GLvoid*)(3 * sizeof(GLfloat)));
+    glEnableVertexAttribArray(1);
     glBindVertexArray(0);
 
+    
 }
 
 // called in a render loop  
@@ -161,13 +175,27 @@ void Renderer::render(int32_t width, int32_t height) {
     glViewport(0, 0, width, height);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
-    GLint colorUniform = glGetUniformLocation(mTriangleProgram, "outColor");
     glUseProgram(mTriangleProgram);
+
+    // map texSlot's uniform to texture slot 0
+    glUniform1i(glGetUniformLocation(mTriangleProgram, "texSlot"), 0);
+
+    // activate texture slot0, all further slot apply to texSlot
+    glActiveTexture(GL_TEXTURE0);
+     // Texture upload
+    if (!isTextureCreated) {
+        glGenTextures(1, &mTexture);
+        glBindTexture(GL_TEXTURE_2D, mTexture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, GLOBAL_WIDTH, GLOBAL_HEIGHT, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixelsBuffer.data());
+        isTextureCreated = true;
+    } else {
+        glBindTexture(GL_TEXTURE_2D, mTexture);
+        glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, GLOBAL_WIDTH, GLOBAL_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, pixelsBuffer.data());
+    }
     glBindVertexArray(VAO);
-    glUniform4f(colorUniform, 1.0f, 1.0f, 0.0f, 1.0f);
-    glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, 0);
-    glUniform4f(colorUniform, 1.0f, 0.5f, 1.0f, 1.0f);
-    glDrawElements(GL_TRIANGLES, 3, GL_UNSIGNED_INT, (void*)(3 * sizeof(GLuint)));
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
     glBindVertexArray(0);
+    glBindTexture(GL_TEXTURE_2D, 0);
     eglSwapBuffers(mEglDisplay, mEglSurface);
 }

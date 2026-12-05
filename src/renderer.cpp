@@ -2,6 +2,10 @@
 #include <iostream>
 #include <string>
 #include "util.hpp"
+#include "glm/glm.hpp"
+#include "glm/gtc/matrix_transform.hpp"
+#include "glm/gtc/type_ptr.hpp"
+#include "time.h"
 
 int Renderer::initializeRenderer(
     wl_display* display,
@@ -94,8 +98,9 @@ void Renderer::initTriangle() {
     "layout (location = 0) in vec3 position; \n"
     "layout (location = 1) in vec2 texel; \n"
     "out vec2 uV; \n"
+    "uniform mat4 transform;\n"
     "void main() { \n"
-    "   gl_Position = vec4(position.x, position.y, position.z, 1.0f); \n"
+    "   gl_Position = transform * vec4(position.x, position.y, position.z, 1.0f); \n"
     "   uV = texel;\n"
     "}\n";
 
@@ -135,10 +140,10 @@ void Renderer::initTriangle() {
     glDeleteShader(fragmentShader);
 
     GLfloat vertices[] = {
-        -1.0f, -1.0f, 0.0f, 0.0f, 0.0f,  //x, y, z, u, v 
-        -1.0f, 1.0f, 0.0f, 0.0f, 1.0f,
-        1.0f, -1.0f, 0.0f, 1.0f, 0.0f,
-        1.0f, 1.0f, 0.0f, 1.0f, 1.0f
+        -0.5f, -0.5f, 0.0f, 0.0f, 0.0f,  //x, y, z, u, v 
+        -0.5f, 0.5f, 0.0f, 0.0f, 1.0f,
+        0.5f, -0.5f, 0.0f, 1.0f, 0.0f,
+        0.5f, 0.5f, 0.0f, 1.0f, 1.0f
     };
 
     GLint indices[] = {
@@ -179,7 +184,22 @@ void Renderer::render(int32_t width, int32_t height) {
 
     // map texSlot's uniform to texture slot 0
     glUniform1i(glGetUniformLocation(mTriangleProgram, "texSlot"), 0);
+    time_t seconds = time(NULL);
+    std::cout << seconds << " " << std::endl;
+    GLfloat rotation = 0.0f;
+    GLfloat translation = 0.0f;
 
+    seconds %= 11;
+    rotation = seconds * (1.57f / 10);
+    translation = seconds / 10.0f;
+
+    std::cout << seconds << " " << rotation << " " << translation << "\n";
+    GLint transformLoc = glGetUniformLocation(mTriangleProgram, "transform");
+    // perform rotation and scaling
+    glm::mat4 trans(1.0f);
+    trans = glm::translate(trans, glm::vec3(translation, 0.0f, 0.0f));
+    trans = glm::rotate(trans, rotation, glm::vec3(0.0f, 0.0f, 1.0f));
+    glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans));
     // activate texture slot0, all further slot apply to texSlot
     glActiveTexture(GL_TEXTURE0);
      // Texture upload

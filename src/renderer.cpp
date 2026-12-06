@@ -236,8 +236,8 @@ void Renderer::render(int32_t width, int32_t height) {
     model = glm::rotate(model, rotationZ, glm::vec3(0.0f, 1.0f, 0.0f));
     glUniformMatrix4fv(glGetUniformLocation(mTriangleProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
     
-    glm::mat4 view(1.0f);
-    view = glm::translate(view, glm::vec3(0.0f, 0.0f, -3.0f));
+    glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, -3.0f),
+            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
     glUniformMatrix4fv(glGetUniformLocation(mTriangleProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
 
     glm::mat4 projection(1.0f);

@@ -22,6 +22,7 @@ pkg_check_modules(WAYLAND wayland-client REQUIRED IMPORTED_TARGET)
 pkg_check_modules(WAYLAND_EGL wayland-egl REQUIRED IMPORTED_TARGET)
 pkg_check_modules(EGL egl REQUIRED IMPORTED_TARGET)
 pkg_check_modules(GLES glesv2 REQUIRED IMPORTED_TARGET)
+pkg_check_modules(XKBCOMMON xkbcommon REQUIRED IMPORTED_TARGET)
 
 # link wayland to ganeshLearngl
 target_link_libraries(ganeshLearnGL
@@ -29,5 +30,6 @@ target_link_libraries(ganeshLearnGL
                       PkgConfig::WAYLAND_EGL
                       PkgConfig::EGL
                       PkgConfig::GLES
+                      PkgConfig::XKBCOMMON
                       )
 target_include_directories(ganeshLearnGL PRIVATE include)

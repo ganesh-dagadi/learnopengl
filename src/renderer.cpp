@@ -2,9 +2,6 @@
 #include <iostream>
 #include <string>
 #include "util.hpp"
-#include "glm/glm.hpp"
-#include "glm/gtc/matrix_transform.hpp"
-#include "glm/gtc/type_ptr.hpp"
 #include "time.h"
 
 int Renderer::initializeRenderer(
@@ -92,6 +89,9 @@ void checkShaderCompilation(GLuint shader, std::string shaderName) {
 void Renderer::initTriangle() {
     pixelsBuffer = util::generateSmileyImage();
 
+    // Initialize camera lookAt
+    viewMat = glm::lookAt(glm::vec3(x_pos, y_pos, z_pos),
+            glm::vec3(x_look, y_look, z_look), glm::vec3(0.0f, 1.0f, 0.0f));
     // uV is passed over from vertex shader to fragment shader
     // interpolation is done to map texel positions.
     const char* vertexShaderSrc = 
@@ -208,6 +208,46 @@ void Renderer::initTriangle() {
 }
 
 // called in a render loop  
+void Renderer::handleKeyEvent(char key, bool pressed) {
+    std::cout << "Key " << key
+              << (pressed ? " pressed" : " released") << '\n';
+    if (!pressed)
+        return;
+
+    switch (key)
+    {
+    case 'a':
+        x_pos += 0.5f;
+        break;
+    case 'd':
+        x_pos -= 0.5f;
+        break;
+    case 'w':
+        z_pos += 0.5f;
+        break;
+    case 's':
+        z_pos -= 0.5f;
+        break;
+    case 'y':
+        y_look -= 0.5f;
+        break;
+    case 'h':
+        y_look += 0.5f;
+        break;
+    case 'g':
+        x_look += 0.5f;
+        break;
+    case 'j':
+        x_look -= 0.5f;
+        break;
+    default:
+        break;
+    }
+    viewMat = glm::lookAt(glm::vec3(x_pos, y_pos, z_pos),
+            glm::vec3(x_look, y_look, z_look), glm::vec3(0.0f, 1.0f, 0.0f));
+}
+
+
 void Renderer::render(int32_t width, int32_t height) {
     glViewport(0, 0, width, height);
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -216,29 +256,25 @@ void Renderer::render(int32_t width, int32_t height) {
 
     // map texSlot's uniform to texture slot 0
     glUniform1i(glGetUniformLocation(mTriangleProgram, "texSlot"), 0);
-    time_t seconds = time(NULL);
-    std::cout << seconds << " " << std::endl;
-    GLfloat rotationX = 0.0f;
-    GLfloat rotationY = 0.0f;
-    GLfloat rotationZ = 0.0f;
+    // time_t seconds = time(NULL);
+    // GLfloat rotationX = 0.0f;
+    // GLfloat rotationY = 0.0f;
+    // GLfloat rotationZ = 0.0f;
 
-    seconds %= 11;
-    rotationX = seconds * (0.78f / 10);
-    rotationY = seconds * (0.78f / 10);
-    rotationZ = seconds * (0.78f / 10);
+    // seconds %= 11;
+    // rotationX = seconds * (0.78f / 10);
+    // rotationY = seconds * (0.78f / 10);
+    // rotationZ = seconds * (0.78f / 10);
     // translation = seconds / 10.0f;
 
-    std::cout << seconds << " " << rotationX << " " << rotationY << "\n";
-
     glm::mat4 model(1.0f);
-    model = glm::rotate(model, rotationX, glm::vec3(1.0f, 0.0f, 0.0f));
-    model = glm::rotate(model, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
-    model = glm::rotate(model, rotationZ, glm::vec3(0.0f, 1.0f, 0.0f));
+    model = glm::rotate(model, 0.78f, glm::vec3(1.0f, 0.0f, 0.0f));
+    // model = glm::rotate(model, rotationY, glm::vec3(0.0f, 1.0f, 0.0f));
+    // model = glm::rotate(model, rotationZ, glm::vec3(0.0f, 1.0f, 0.0f));
     glUniformMatrix4fv(glGetUniformLocation(mTriangleProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
     
-    glm::mat4 view = glm::lookAt(glm::vec3(0.0f, 0.0f, -3.0f),
-            glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
-    glUniformMatrix4fv(glGetUniformLocation(mTriangleProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
+    
+    glUniformMatrix4fv(glGetUniformLocation(mTriangleProgram, "view"), 1, GL_FALSE, glm::value_ptr(viewMat));
 
     glm::mat4 projection(1.0f);
     projection = glm::perspective(0.78f, (GLfloat)GLOBAL_WIDTH / GLOBAL_HEIGHT, 1.0f, 5.0f);
